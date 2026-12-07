@@ -1,0 +1,15 @@
+# Secrets
+.env
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Tooling
+.vscode/
+.pytest_cache/
+
+# Local data (used from V2 onward)
+*.db
+*.sqlite3
