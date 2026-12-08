@@ -1,11 +1,10 @@
 """Search tools for Cal Tracker.
 
 Layers:
-  tavily_search()    - provider: calls Tavily, returns a list of SearchResult
-  format_results()   - turns results into compact text for the LLM
-  search_nutrition   - the @tool the agent calls
-
-Step 4 adds a second provider (DuckDuckGo) and failover between them.
+  tavily_search(), ddgs_search() - providers: return a list of SearchResult
+  search_with_fallback()         - tries providers in order, with failover
+  format_results()               - turns results into compact text for the LLM
+  search_nutrition               - the @tool the agent calls
 """
 
 import logging
@@ -103,6 +102,39 @@ def ddgs_search(query: str) -> list[SearchResult]:
         )
     return results
 
+# Providers in priority order. Tavily first, DuckDuckGo as the fallback.
+PROVIDERS = (
+    ("tavily", tavily_search),
+    ("duckduckgo", ddgs_search),
+)
+
+
+def search_with_fallback(query: str) -> list[SearchResult]:
+    """Try each provider in order and return the first non-empty result list.
+
+    Falls back on errors and on empty results.
+    Returns [] if at least one provider answered but found nothing.
+    Raises SearchError only if every provider failed.
+    """
+    any_provider_answered = False
+
+    for name, provider in PROVIDERS:
+        try:
+            results = provider(query)
+        except SearchError as exc:
+            logger.warning("Search provider '%s' failed: %s", name, exc)
+            continue
+
+        any_provider_answered = True
+        if results:
+            logger.info("Search served by '%s' (%d results).", name, len(results))
+            return results
+        logger.warning("Search provider '%s' returned no results.", name)
+
+    if any_provider_answered:
+        return []
+    raise SearchError("All search providers failed.")
+
 def format_results(results: list[SearchResult]) -> str:
     """Format results as numbered, URL-labelled blocks for the LLM."""
     blocks = [
@@ -125,7 +157,7 @@ def search_nutrition(food_name: str) -> str:
     if not food:
         return NO_RESULTS
 
-    results = tavily_search(QUERY_TEMPLATE.format(food=food))
+    results = search_with_fallback(QUERY_TEMPLATE.format(food=food))
     if not results:
         return NO_RESULTS
     return format_results(results)
