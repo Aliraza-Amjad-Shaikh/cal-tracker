@@ -11,6 +11,8 @@ Step 4 adds a second provider (DuckDuckGo) and failover between them.
 import logging
 from dataclasses import dataclass
 
+from ddgs import DDGS
+
 from langchain_core.tools import tool
 from tavily import TavilyClient
 
@@ -76,6 +78,30 @@ def tavily_search(query: str) -> list[SearchResult]:
         )
     return results
 
+def ddgs_search(query: str) -> list[SearchResult]:
+    """Search DuckDuckGo (no API key needed). Raises SearchError on failure."""
+    try:
+        hits = DDGS().text(query, max_results=MAX_RESULTS)
+    except Exception as exc:  # provider boundary: wrap whatever went wrong
+        # ddgs signals "nothing found" with an exception; treat it as empty.
+        if "no results" in str(exc).lower():
+            return []
+        raise SearchError(f"DuckDuckGo search failed: {exc}") from exc
+
+    results = []
+    for item in hits or []:
+        content = (item.get("body") or "").strip()
+        url = (item.get("href") or "").strip()
+        if not content or not url:
+            continue
+        results.append(
+            SearchResult(
+                title=(item.get("title") or "").strip(),
+                url=url,
+                content=_trim(content, SNIPPET_CHARS),
+            )
+        )
+    return results
 
 def format_results(results: list[SearchResult]) -> str:
     """Format results as numbered, URL-labelled blocks for the LLM."""
