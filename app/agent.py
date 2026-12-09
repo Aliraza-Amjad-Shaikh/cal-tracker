@@ -2,18 +2,23 @@
 
 Stage 1 - find_nutrition_facts(): an agent searches the web and returns a
           findings summary (plain text, fixed template).
-Stage 2 - structure_findings(): added in the next commit.
+Stage 2 - structure_findings(): converts the findings into a validated
+          NutritionInfo with no tools and no new searches.
 """
 
 import logging
 from functools import lru_cache
+
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage, ToolMessage
+
+from app.schemas import NutritionInfo
 
 from langchain.agents import create_agent
 from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 
 from app.errors import NoResultsError, NoSearchPerformedError
 from app.llm import get_llm
-from app.prompts import AGENT_SYSTEM_PROMPT
+from app.prompts import AGENT_SYSTEM_PROMPT, STRUCTURE_SYSTEM_PROMPT
 from app.tools import NO_RESULTS, search_nutrition
 
 logger = logging.getLogger(__name__)
@@ -78,3 +83,17 @@ def find_nutrition_facts(food_name: str) -> str:
         raise NoResultsError(f"No search results found for '{food_name}'.")
 
     return _message_text(result["messages"][-1]).strip()
+
+def structure_findings(findings: str) -> NutritionInfo:
+    """Convert a findings summary into a validated NutritionInfo.
+
+    No searching happens here, so retrying this stage is cheap.
+    LLM or validation failures propagate; the pipeline handles them.
+    """
+    structurer = get_llm().with_structured_output(NutritionInfo)
+    return structurer.invoke(
+        [
+            SystemMessage(content=STRUCTURE_SYSTEM_PROMPT),
+            HumanMessage(content=f"<findings>\n{findings}\n</findings>"),
+        ]
+    )
