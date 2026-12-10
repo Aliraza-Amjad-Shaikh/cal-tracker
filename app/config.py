@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from dotenv import load_dotenv
+from app.errors import ConfigError
 
 logger = logging.getLogger(__name__)
 
@@ -18,9 +19,6 @@ load_dotenv()
 
 SUPPORTED_PROVIDERS = ("openai",)
 
-
-class ConfigError(Exception):
-    """Raised when configuration is missing or invalid."""
 
 
 @dataclass(frozen=True)
