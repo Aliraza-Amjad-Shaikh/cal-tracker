@@ -26,6 +26,7 @@ SNIPPET_CHARS = 800
 SEARCH_DEPTH = "basic"
 QUERY_TEMPLATE = "{food} nutrition facts calories protein carbs fat per serving"
 NO_RESULTS = "NO_RESULTS"
+SEARCH_TIMEOUT = 15  # seconds; Tavily's own default is 60
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,7 @@ def tavily_search(query: str) -> list[SearchResult]:
             query=query,
             search_depth=SEARCH_DEPTH,
             max_results=MAX_RESULTS,
+            timeout=SEARCH_TIMEOUT
         )
     except Exception as exc:  # provider boundary: wrap whatever went wrong
         raise SearchError(f"Tavily search failed: {exc}") from exc
