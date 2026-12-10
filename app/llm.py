@@ -7,8 +7,8 @@ provider is behind it. Adding a new provider means adding one branch here.
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_openai import ChatOpenAI
 
-from app.config import ConfigError, Settings, get_settings
-
+from app.config import Settings, get_settings
+from app.errors import ConfigError
 
 def get_llm(settings: Settings | None = None) -> BaseChatModel:
     """Build and return a chat model for the configured provider."""
