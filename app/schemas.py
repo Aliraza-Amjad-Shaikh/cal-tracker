@@ -27,6 +27,7 @@ _MISMATCH_RELATIVE = 0.25   # more than 25% off the stated calories...
 _MISMATCH_ABSOLUTE = 30.0   # ...AND more than 30 kcal off
 
 _CONFIDENCE_RANK = {"low": 0, "medium": 1, "high": 2}
+_MAX_SERVING_CHARS = 60
 
 
 def _lower_confidence(current: str, ceiling: str) -> str:
@@ -71,7 +72,8 @@ class NutritionInfo(BaseModel):
     food: str = Field(description="Name of the food, in English.")
     serving_size: str = Field(
         description=(
-            "Serving basis exactly as the source states it, e.g. '1 plate (250 g)' or '100 g'. "
+            "Serving basis as a SHORT quantity only (max 60 characters), e.g. "
+            "'1 plate (350 g)' or '100 g'. No commentary. "
             "Every number below must be for THIS serving."
         )
     )
@@ -120,6 +122,17 @@ class NutritionInfo(BaseModel):
         value = value.strip()
         if not value:
             raise ValueError(f"{info.field_name} must not be empty")
+        return value
+
+    @field_validator("serving_size")
+    @classmethod
+    def _serving_size_short(cls, value: str) -> str:
+        if len(value) > _MAX_SERVING_CHARS:
+            raise ValueError(
+                f"serving_size must be a short quantity of at most "
+                f"{_MAX_SERVING_CHARS} characters (put commentary in assumptions), "
+                f"got {len(value)}"
+            )
         return value
 
     @field_validator(
