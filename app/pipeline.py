@@ -15,6 +15,7 @@ from openai import (
     APIConnectionError,
     APIStatusError,
     AuthenticationError,
+    BadRequestError,
     NotFoundError,
     PermissionDeniedError,
     RateLimitError,
@@ -49,6 +50,10 @@ _FAILURES = (
     ((AuthenticationError, PermissionDeniedError, NotFoundError), "LLM_AUTH",
      "OpenAI rejected the request. Check OPENAI_API_KEY and OPENAI_MODEL "
      "in your .env file."),
+    ((BadRequestError,), "LLM_BAD_REQUEST",
+     "OpenAI rejected the request as invalid. This usually means OPENAI_MODEL "
+     "doesn't support a feature the app uses (tools or structured output). "
+     "Try a different model in your .env, or run with --debug for details."),
     ((RateLimitError, APIConnectionError, APIStatusError), "LLM_UNAVAILABLE",
      "OpenAI is unavailable (rate limit, no credits, or a connection problem). "
      "Check your credits and internet connection, then try again."),
