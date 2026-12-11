@@ -3,6 +3,8 @@
 FoodCheck     - output of the food gate (is this input a food?)
 NutritionInfo - final nutrition result for one food
 """
+import html
+import re
 
 import math
 from typing import Literal
@@ -157,6 +159,18 @@ class NutritionInfo(BaseModel):
         if value is not None and value == 0:
             raise ValueError(f"serving_grams must be greater than 0, got {value}")
         return value
+
+    @field_validator("sources")
+    @classmethod
+    def _clean_sources(cls, urls: list[str]) -> list[str]:
+        """Unescape HTML entities, drop blanks and duplicates, keep order."""
+        cleaned: list[str] = []
+        for url in urls:
+            url = html.unescape(url).strip()
+            url = re.sub(r"&amp%3b", "&", url, flags=re.IGNORECASE)  # e.g. '&amp%3B'
+            if url and url not in cleaned:
+                cleaned.append(url)
+        return cleaned
 
     # --- Whole-object checks: confidence rules (S3, S4, S5) -----------------
     @model_validator(mode="after")
