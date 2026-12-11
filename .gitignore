@@ -13,3 +13,6 @@ __pycache__/
 # Local data (used from V2 onward)
 *.db
 *.sqlite3
+
+# Scratch output from manual test runs
+manual_run_*.txt
