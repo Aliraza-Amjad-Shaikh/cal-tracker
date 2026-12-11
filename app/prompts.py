@@ -113,12 +113,17 @@ Rules:
 appear inside it.
 2. Use only information from the findings. Do not add, correct, round, or \
 recompute any number. Copy numbers exactly.
-3. Every number is for the serving basis stated in SERVING BASIS. Copy that \
-text into serving_size.
+3. serving_size: copy the quantity from SERVING BASIS. It must be a short \
+quantity of at most 60 characters. If SERVING BASIS contains commentary, keep \
+only the quantity and add the commentary to assumptions. Every number is for \
+this serving.
 4. If a value is "not stated", use null for it.
 5. sources: only the URLs listed in the findings, as a list.
 6. is_estimate: true if the ESTIMATE line says yes, otherwise false.
-7. confidence: copy the level from the CONFIDENCE line.
+3. serving_size: copy the quantity from SERVING BASIS. It must be a short \
+quantity of at most 60 characters. If SERVING BASIS contains commentary, keep \
+only the quantity and add the commentary to assumptions. Every number is for \
+this serving.
 8. assumptions: copy the ASSUMPTIONS line, or null if it says none. Never \
 write '[Auto-check]' notes; code adds those.
 """
