@@ -119,6 +119,27 @@ app/
   formatter.py       table and JSON rendering
   errors.py          custom exceptions
 ```
+## Known limitations (V1)
+
+- **Source choice can be wrong for regional or ambiguous names.** The agent
+  summarizes what the search returns faithfully, but the top results lean
+  toward calorie-tracker sites. A plain "haleem" can come back as the
+  vegetarian version, and "chai" can match a coffee-chain drink. The chosen
+  variant is stated in `assumptions`. Planned for V2 (multi-source cross-check).
+- **Confidence is conservative.** A result built from fewer than two distinct
+  websites is capped at `medium`, and in practice most results land there.
+  V2's cross-check is meant to make confidence meaningful.
+- **No quantity handling.** "2 plates of biryani" returns the numbers for one
+  serving under the name "Biryani". Planned for V2.
+- **No caching.** Every lookup runs a full search and takes about 10 seconds.
+  Planned for V2 and V3.
+- **One model tested.** Only `gpt-4.1-mini` has been tested. Reasoning models
+  such as the gpt-5 family reject tool calls on the Chat Completions endpoint
+  and are not supported yet. OpenAI is the only provider so far.
+- **The fallback search is weaker.** DuckDuckGo returns shorter snippets than
+  Tavily, so results are more often incomplete when Tavily is unavailable.
+- **No automated tests yet.** V1 was verified manually. Tests start in V2.
+
 
 ## Roadmap
 
