@@ -6,6 +6,8 @@ NutritionInfo - final nutrition result for one food
 import html
 import re
 
+from urllib.parse import urlparse
+
 import math
 from typing import Literal
 
@@ -38,6 +40,13 @@ def _lower_confidence(current: str, ceiling: str) -> str:
         return ceiling
     return current
 
+def _site(url: str) -> str:
+    """Hostname of a URL without common prefixes, for counting distinct websites."""
+    host = (urlparse(url).hostname or "").lower()
+    for prefix in ("www.", "m.", "mobile."):
+        if host.startswith(prefix):
+            host = host[len(prefix):]
+    return host
 
 class FoodCheck(BaseModel):
     """Result of the food gate."""
@@ -196,6 +205,16 @@ class NutritionInfo(BaseModel):
         if not self.sources and not self.is_estimate:
             self.confidence = _lower_confidence(self.confidence, "low")
             notes.append("No source URL provided for a non-estimated result.")
+
+        # Rule 4: one website is not enough for 'high' confidence.
+        sites = {_site(url) for url in self.sources if _site(url)}
+        if len(sites) < 2:
+            capped = _lower_confidence(self.confidence, "medium")
+            if capped != self.confidence:
+                self.confidence = capped
+                notes.append(
+                    "Only one website was used, so confidence is capped at medium."
+                )
 
         for note in notes:
             self._append_note(note)
