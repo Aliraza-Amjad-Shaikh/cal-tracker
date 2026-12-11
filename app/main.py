@@ -1,5 +1,6 @@
 """Command-line interface for Cal Tracker.
 
+  python main.py                      interactive mode (type 'exit' to quit)
   python main.py "vada pav"           one lookup, table output
   python main.py "vada pav" --json    one lookup, JSON output
   python main.py "dalcha" --debug     also show search and error details
@@ -23,6 +24,7 @@ err_console = Console(stderr=True)  # errors and debug output
 EXIT_OK = 0
 EXIT_FAILED = 1   # not a food, or the lookup failed
 EXIT_CONFIG = 2   # bad configuration or bad command-line usage
+EXIT_WORDS = {"exit", "quit"}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -81,14 +83,31 @@ def lookup(food: str, *, as_json: bool, debug: bool) -> PipelineResult:
             )
     return result
 
+def interactive(*, debug: bool) -> None:
+    """Prompt for foods repeatedly until the user exits."""
+    console.print("Cal Tracker - type a food name, or 'exit' to quit.")
+    while True:
+        try:
+            raw = console.input("[bold cyan]Food>[/] ").strip()
+        except (EOFError, KeyboardInterrupt):  # Ctrl+Z / Ctrl+C at the prompt
+            console.print()
+            return
+        if not raw:
+            continue
+        if raw.lower() in EXIT_WORDS:
+            return
+        try:
+            lookup(raw, as_json=False, debug=debug)
+        except KeyboardInterrupt:  # Ctrl+C during a lookup: cancel, keep going
+            console.print("Lookup cancelled.")
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     food = " ".join(args.food).strip()
 
-    if not food:
-        parser.error('please give a food name, e.g. python main.py "vada pav"')
+    if args.as_json and not food:
+        parser.error("--json needs a food name (interactive mode prints tables only)")
 
     setup_logging(args.debug)
     try:
@@ -97,8 +116,12 @@ def main(argv: list[str] | None = None) -> int:
         err_console.print(Text(f"Configuration error: {exc}", style="red"))
         return EXIT_CONFIG
 
-    result = lookup(food, as_json=args.as_json, debug=args.debug)
-    return EXIT_OK if result.status == "ok" else EXIT_FAILED
+    if food:
+        result = lookup(food, as_json=args.as_json, debug=args.debug)
+        return EXIT_OK if result.status == "ok" else EXIT_FAILED
+
+    interactive(debug=args.debug)
+    return EXIT_OK
 
 
 if __name__ == "__main__":
